@@ -367,7 +367,8 @@ function find(a: Ask): Result {
     const by = a.own ? drive(t0, a) : t0
     if (!by) continue
     if (typeof by === 'string') { dropped.push({ trip: t0, why: by, kind: 'route' }); continue }
-    const t = by
+    // easy on the legs leaves out climbs and long stairs too
+    const t = a.easy ? { ...by, acts: by.acts.filter(x => !/climb|steps|trek/i.test(x.note)) } : by
     // a place you pinned never just disappears, it says what ruled it out
     const out = (why: string) => { if (a.pins.includes(t.id)) dropped.push({ trip: t, why, kind: 'filter' }) }
     if (a.not.includes(t.vibe)) { out(`You said no ${VIBES.find(v => v.v === t.vibe)!.t.toLowerCase()}`); continue }

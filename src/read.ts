@@ -7,7 +7,7 @@ export type Read = { ask: Ask; spans: Span[]; known: Key[]; said: string[]; city
 const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5 }
 const N = String.raw`(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|do|teen|chaa?r|paanch)`
 const num = (x: string) => NUM[x.toLowerCase()] ?? +x
-const VIBE: [Vibe, string][] = [['beach', 'beach(?:es)?|sea|coast|ocean|samundar'], ['hills', 'hills?|mountains?|green(?:ery)?|nature|pahad|hill station'], ['old', 'forts?|temples?|palaces?|history|heritage|caves|old places?'], ['city', 'city|shopping|nightlife|party|cafes?'], ['thrill', 'adventure|rafting|trek(?:king|s)?|camping|thrill']]
+const VIBE: [Vibe, string][] = [['beach', 'beach(?:es)?|sea|coast|ocean|samundar'], ['hills', 'hills?|mountains?|green(?:ery)?|nature|pahad|hill station'], ['old', 'forts?|temples?|palaces?|history|heritage|caves|old places?'], ['city', 'city|shopping|nightlife|party|cafes?'], ['thrill', 'adventur(?:e|ous)|rafting|trek(?:king|s)?|camping|thrill']]
 const NO = String.raw`(?:no|not|without|avoid|hate|except|don['’]?t (?:want|like)(?: (?:a|any|the))?|nothing)\s+(?:a\s+|the\s+|too\s+(?:many|much)\s+)?`
 
 /** Reads whatever was typed. It only keeps what it is sure of and marks the words it used. */
@@ -31,7 +31,7 @@ function parse(text: string, base: Ask): Read {
     hit(String.raw`\b(?:me and |with )?` + N + String.raw`\s+(?:friends|dost|others)\b`, 'people', m => group(num(m[1]) + 1)) ||
     hit(String.raw`\b` + N + String.raw`\s+(?:of us|people|persons?|log|adults)\b`, 'people', m => group(num(m[1]))) ||
     hit(String.raw`\b(?:me and |with )?(?:a |my )?(?:friend|wife|husband|girlfriend|boyfriend|partner|couple)\b`, 'people', () => { a.people = 2; return '2 people' }) ||
-    hit(String.raw`\b(?:just me|alone|solo|by myself|akela|akele)\b`, 'people', () => { a.people = 1; return 'just you' })
+    hit(String.raw`\b(?:just me|alone|solo|by myself|akela|akele|i(?= can do))\b`, 'people', () => { a.people = 1; return 'just you' })
   const money = (v: number, m: string) => {
     // "15,000 for 3 people" and "8k total" mean everyone, unless they say each
     const after = text.slice(text.indexOf(m) + m.length), all = !/\b(?:each|per (?:person|head))\b/i.test(text) && (/total|in all|for all|together/i.test(m) || /\b(?:total|in all|for all|altogether|overall)\b/i.test(text) || new RegExp(`^\\s*for (?:the |all )?${N}\\b`, 'i').test(after))
@@ -48,7 +48,8 @@ function parse(text: string, base: Ask): Read {
   hit(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s*` + `(?:${MO}\\s*)?` + String.raw`(?:to|till|until|-|–)\s*(\d{1,2})(?:st|nd|rd|th)?\s*` + MO + String.raw`\b`, 'back', m => { const l = md(m[3], m[4]), f = md(m[1], m[2] ?? m[4]); return f > -2 && l >= f ? days(f, l) : undefined }) ||
     hit(String.raw`\brepublic day\b(?: weekend)?`, 'back', () => days(28, 32)) ||
     hit(String.raw`\blong weekend\b`, 'back', () => days(0, 3)) ||
-    hit(String.raw`\bnext weekend\b`, 'back', () => { a.start = 7; a.more = undefined; setDays(a); return 'next weekend' })
+    hit(String.raw`\bnext weekend\b`, 'back', () => { a.start = 7; a.more = undefined; setDays(a); return 'next weekend' }) ||
+    hit(String.raw`\bthis weekend\b`, 'back', () => { a.start = a.more = undefined; setDays(a); return 'this weekend' })
   hit(String.raw`\b(?:for )?` + N + String.raw`[\s-]*(day|night)s?\b(?! ago)`, 'back', m => { const n = num(m[1]) - (/day/i.test(m[2]) ? 1 : 0), s = (a.start ?? 0) + (n < 2 ? 1 : 0); days(s, s + n); return n < 1 ? 'one day' : n > 4 ? 'four nights, the longest we plan' : `${n} night${n > 1 ? 's' : ''}` })
   const home = String.raw`(?:back|home|return(?:ing)?|till|until|to)(?:\s+(?:by|on|before|at))?\s+`
   const CLOCK = String.raw`(\d{1,2})(?::(\d\d))?\s*(am|pm)?`
@@ -70,8 +71,12 @@ function parse(text: string, base: Ask): Read {
   hit(NO + String.raw`(?:flights?|fly(?:ing)?|planes?)\b`, 'more', () => { a.no = [...new Set<Mode>([...a.no, 'flight'])]; return 'no flights' })
   hit(NO + String.raw`trains?\b`, 'more', () => { a.no = [...new Set<Mode>([...a.no, 'train'])]; return 'no trains' })
   hit(String.raw`\b(?:only|by) trains?\b`, 'more', () => { a.no = ['bus', 'flight']; a.own = undefined; return 'only trains' })
+  // how they feel says as much as what they ask for
+  hit(String.raw`\b(?:(?:rough|long|bad|hard|hectic|tough|crazy) (?:week|month|day)|burn(?:t|ed) ?out|exhausted|drained|stressed|tired|need (?:a )?(?:break|rest)|clear my head)\b`, 'more', () => { a.pace = 'slow'; a.quiet = true; return 'a slow, quiet trip' })
+  hit(String.raw`\b(?:bored(?! of)|restless|something (?:new|fun|exciting))\b`, 'more', () => { a.pace = 'go'; return 'full days' })
+  hit(String.raw`\b(?:(?:with|taking|take|bringing|and) )?(?:my |our )(?:old |elderly )?(?:parents|mom|mum|dad|mother|father|family|kids?)\b`, 'more', m => { a.easy = true; if (!known.has('people') && /parents|family/i.test(m[0])) { a.people = 3; return '3 people, easy on the legs' } return 'easy on the legs' })
   hit(NO + String.raw`(?:crowd(?:s|ed)?)\b|\b(?:quiet|peaceful|calm|less crowded|shant)\b`, 'more', () => { a.quiet = true; return 'quiet places' })
-  hit(NO + String.raw`(?:trek(?:s|king)?|walking|climbing|steps|stairs)\b|\b(?:easy|relax(?:ed|ing)?|with (?:my )?(?:parents|kids|family))\b`, 'more', () => { a.easy = true; return 'easy on the legs' })
+  hit(NO + String.raw`(?:trek(?:s|king)?|walking|climbing|steps|stairs)\b|\b(?:easy(?: on (?:the|my|their) (?:knees|legs))?|relax(?:ed|ing)?|with (?:my )?(?:parents|kids|family))\b`, 'more', () => { a.easy = true; return 'easy on the legs' })
   hit(String.raw`\b(?:near ?by|not (?:too )?far|close by|short (?:ride|drive|trip)|paas)\b`, 'more', () => { a.max = 180; return 'rides under 3 h' })
   hit(NO + String.raw`(?:long (?:rides?|travel|drives?)|travel(?:ling)?)\b`, 'more', () => { a.max = 180; return 'rides under 3 h' })
   for (const [v, w] of VIBE) {
@@ -90,5 +95,5 @@ function parse(text: string, base: Ask): Read {
   }
   hit(String.raw`\b(?:anywhere|anything|whatever|surprise me|kahi(?:n)? bhi)\b`, 'vibes', () => { a.vibes = []; return 'anywhere' })
   spans.sort((x, y) => x.s - y.s)
-  return { ask: a, spans, known: [...known], said, city: c && !/pune/i.test(c[1]) ? c[1] : undefined }
+  return { ask: a, spans, known: [...known], said: [...new Set(said)], city: c && !/pune/i.test(c[1]) ? c[1] : undefined }
 }

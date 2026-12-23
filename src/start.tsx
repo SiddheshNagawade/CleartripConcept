@@ -11,13 +11,15 @@ export const TopNav = () => <header className="topnav"><Logo /><nav aria-label="
 const KINDS = [['flight', 'Flights', 'blue'], ['hotel', 'Hotels', 'violet'], ['bus', 'Buses', 'green'], ['train', 'Trains', 'red'], ['umbrella', 'Holidays', 'sky']] as const
 type Tab = (typeof KINDS)[number][1] | 'Weekends'
 const Tabs = ({ tab, set }: { tab: Tab; set: (t: Tab) => void }) => <div className="tabs" role="tablist">{[...KINDS, ['calendar', 'Weekends', 'orange'] as const].map(([i, t, c]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''} onClick={() => set(t)}><i className={'disc ' + c}><Icon n={i} s={18} /></i>{t}{t === 'Weekends' && <em className="new">NEW</em>}</button>)}</div>
-const HINTS = ['Two of us, 8K, somewhere quiet', 'Beach, back by Sunday night', 'On my bike, back by Sunday night']
+// real things people say, from a tight budget to a bad week
+const HINTS = ['Best I can do for ₹15K this weekend', 'Rough week, I just want quiet', '6 of us, 5K each, something adventurous', 'Taking my parents, easy on the knees', 'My bike, no plan, just hills', 'Just me, off Tuesday and Wednesday']
+const TYPED = ['₹15K, this weekend', 'Rough week, need quiet', '6 of us, 5K each', 'Taking my parents', 'My bike, just hills']
 
 // what you were typing stays when the screen changes size
 let draft = ''
 /** Type anything. What it understood shows up while you are still typing. */
 function Ask({ say, start, wide, ask }: Ctx) {
-  const [t, putT] = useState(draft), setT = (x: string) => { draft = x; putT(x) }, base = wide ? ask : EMPTY, r = t.trim() ? read(t, base) : null, n = r?.said.length ? plan(r.ask).plans.length : 0, hint = useHints(HINTS, !!t)
+  const [t, putT] = useState(draft), setT = (x: string) => { draft = x; putT(x) }, base = wide ? ask : EMPTY, r = t.trim() ? read(t, base) : null, n = r?.said.length ? plan(r.ask).plans.length : 0, hint = useHints(TYPED, !!t)
   return <form className="askform" onSubmit={e => { e.preventDefault(); draft = ''; say(t, true); if (wide) setT('') }}>
     <label className="field"><Icon n="spark" s={22} /><input aria-label="Describe your weekend. Type anything" value={t} onChange={e => setT(e.target.value)} placeholder={hint} enterKeyHint="go" /><button aria-label="Go" disabled={!t.trim()}><Icon n="send" s={18} /></button></label>
     <div className="under1">{r?.said.length ? <div className="got2" role="status"><AnimatePresence mode="popLayout" initial={false}>{r.said.map(x => <motion.span key={x} layout initial={{ scale: .6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: .6, opacity: 0 }} transition={{ type: 'spring', stiffness: 480, damping: 26 }}><Icon n="check" s={14} />{x}</motion.span>)}</AnimatePresence><b><Num v={n} /> fit</b></div>
@@ -45,9 +47,11 @@ const FORM: Record<string, [string, string, string[][]]> = {
 }
 const Usual = ({ tab }: { tab: Tab }) => { const [h, s, rows] = FORM[tab]; return <><h1>{h}</h1><p className="lead">{s}</p><div className="panel usual">{tab === 'Flights' && <p className="ways"><span><i className="dot on" />One way</span><span><i className="dot" />Round trip</span><span><Icon n="person" s={18} />1 Adult, Economy</span></p>}{rows.map(r => <div key={r[0]} className="pair">{r.map(x => <span key={x} className={/^\w{3}, /.test(x) ? 'set' : ''}><Icon n={/^\w{3}, |Return/.test(x) ? 'calendar' : KINDS.find(k => k[1] === tab)![0]} />{x}</span>)}</div>)}<div className="panelfoot"><span className="cta">{tab === 'Flights' ? 'Explore' : 'Search'}</span></div></div></> }
 
+export const PhoneNav = () => <nav className="mnav" aria-label="Main">{[['home', 'Home'], ['ticket', 'My Trips'], ['briefcase', 'Work'], ['person', 'Account'], ['offer', 'Offers']].map(([i, t], n) => <span key={t} className={n ? '' : 'sel'}><Icon n={i} s={22} />{t}</span>)}</nav>
+let lastTab: Tab = 'Flights'
 export function Home(c: Ctx) {
-  const { wide, ask, setAsk, res, go, setFresh, text, note, openTrip } = c, r = text ? read(text, ask) : null, [tab, setTab] = useState<Tab>(text || ask.back !== null || ask.people !== 2 || ask.vibes.length ? 'Weekends' : 'Flights')
-  useEffect(() => { if (wide && text) setTab('Weekends') }, [text])
+  const { wide, ask, setAsk, res, go, setFresh, text, note, openTrip, screen } = c, r = text ? read(text, ask) : null, [other, setOther] = useState<Tab>(lastTab), tab: Tab = screen === 'quick' ? 'Weekends' : other
+  const setTab = (t: Tab) => { if (t === 'Weekends') go('quick'); else { lastTab = t; setOther(t); go('home') } }
   if (!wide) return <>
     <header className="mhead"><Logo h={24} /><span className="mlogin">Login</span><span className="elite">Elite</span></header>
     <div className="tiles two">{[KINDS[0], KINDS[1]].map(k => <Tile key={k[1]} k={k} big />)}</div>
@@ -55,7 +59,6 @@ export function Home(c: Ctx) {
     <section className="wk"><Show {...c} /><div className="wkin"><h1>Free this weekend?</h1><Ask {...c} /></div></section>
     <div className="ads"><div className="ad"><Scene art="city" /><i className="shade" /><span><small>Year-end trip loading!</small><b>Min. ₹500 off</b><small>on group flight bookings</small><em>CTHOLIDAY</em></span></div><div className="ad"><Scene art="palms" /><i className="shade" /><span><small>Year end getaway sale</small><b>Up to 25% off</b><small>on hotels</small><em>CTFIRST</em></span></div></div>
     <section className="offers"><h2>Top Offers</h2><div className="hints">{['For you', 'Flights', 'Hotels', 'Buses', 'Trains'].map((x, i) => <span key={x} className={'chip' + (i ? '' : ' on')}>{x}</span>)}</div><div className="offrow">{OFFERS.map(([i, a, b, k]) => <div key={a} className="off1"><i className={'disc mid ' + k}><Icon n={i} s={20} /></i><b>{a}</b><small>{b}</small><em>CTFIRST</em></div>)}</div></section>
-    <nav className="mnav" aria-label="Main">{[['home', 'Home'], ['ticket', 'My Trips'], ['briefcase', 'Work'], ['person', 'Account'], ['offer', 'Offers']].map(([i, t], n) => <span key={t} className={n ? '' : 'sel'}><Icon n={i} s={22} />{t}</span>)}</nav>
   </>
   const show = () => { setFresh(true); go('list') }, wk = tab === 'Weekends'
   return <>
@@ -78,11 +81,10 @@ export function Home(c: Ctx) {
 
 /** Only what is still missing is asked, all of it on one screen. */
 export function Quick(c: Ctx) {
-  const { ask, setAsk, text, open, res, go, setFresh, say, note, reveal, wide } = c, r = text ? read(text, ask) : null, bits: React.ReactNode[] = []
+  const { ask, setAsk, text, open, res, go, setFresh, say, note, reveal } = c, r = text ? read(text, ask) : null, bits: React.ReactNode[] = []
   if (r) { let i = 0; r.spans.forEach(s => { bits.push(text.slice(i, s.s)); const w = text.slice(s.s, s.e); bits.push(s.k === 'more' ? <mark key={s.s}>{w}</mark> : <button key={s.s} className="mark" onClick={() => reveal(s.k as Exclude<typeof s.k, 'more'>)}>{w}</button>); i = s.e }); bits.push(text.slice(i)) }
   const n = res.plans.length
   return <>
-    {wide && <TopNav />}
     <header className="bar"><button className="ib" onClick={() => go('home')} aria-label="Back"><Icon n="back" /></button><h1>Your {noun()}</h1></header>
     <div className="quick">
       {text ? <p className="said">{bits}</p> : <p className="sub">We filled in a usual weekend. Change what you like.</p>}

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 /** The one thing to do next on each screen, best first. */
 const NEXT = [
   '.sheet .cta', '.err .cta', '.whybox .chip', '.pop header .link', '.jump .opt', '.none .opt',
-  '.s-home .strip2', '.s-home .strip2 .field', '.s-home .tabs>button:last-child[aria-selected=false]', '.s-home .panel:not(:has(.got)) .field', '.s-home .panelfoot button.cta', '.s-home aside button.mini3', '.s-home .wk .field', '.s-home .wk .dark',
+  '.s-home .strip2', '.s-home .strip2 .field', '.s-home .tabs>button:last-child[aria-selected=false]', '.s-quick .panel:not(:has(.got)) .field', '.s-quick .panelfoot button.cta', '.s-quick aside button.mini3', '.s-home .wk .field', '.s-home .wk .dark',
   '.s-quick .dock .cta', '.s-list .card', '.s-list .filterrow .saybox label', '.s-list .float .saybox label',
   '.s-trip .foot .cta', '.s-trip .buy .cta', '.s-book .narrow .cta', '.s-done .narrow .cta:not(:disabled)',
 ]
@@ -12,7 +12,7 @@ const CAN = 'button,a,input,label,select,summary,[role=slider],.grip,.strip,.bar
 
 /** in view, and nothing on top of it */
 const shown = (e: Element) => {
-  const r = e.getBoundingClientRect(); if (!r.width || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return false
+  const r = e.getBoundingClientRect(); if (!r.width || r.top < (document.documentElement.classList.contains('inphone') ? 47 : 0) || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return false
   const x = Math.min(24, r.width / 4), y = Math.min(16, r.height / 4)
   return [[r.left + r.width / 2, r.top + r.height / 2], [r.left + x, r.top + y], [r.right - x, r.bottom - y]].every(([a, b]) => { const h = document.elementFromPoint(a, b); return !!h && e.contains(h) })
 }
