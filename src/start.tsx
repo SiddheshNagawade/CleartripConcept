@@ -4,7 +4,7 @@ import { EMPTY, inr, each, plan, when, retOf, noun } from './engine'
 import { read } from './read'
 import { Icon, Logo, Slide } from './ui'
 import { Scene } from './Scene'
-import { Answers, Num, SayBox, useHints } from './controls'
+import { Answers, Num, SayBox, useHints, useReading } from './controls'
 import type { Ctx } from './App'
 
 export const TopNav = () => <header className="topnav"><Logo /><nav aria-label="Account">{[['offer', 'Offers'], ['briefcase', 'Business'], ['ticket', 'My Trips'], ['person', 'Support']].map(([i, t]) => <span key={t}><Icon n={i} />{t}</span>)}</nav><span className="login">Log in</span></header>
@@ -19,12 +19,13 @@ const TYPED = ['₹15K, this weekend', 'Rough week, need quiet', '6 of us, 5K ea
 let draft = ''
 /** Type anything. What it understood shows up while you are still typing. */
 function Ask({ say, start, wide, ask }: Ctx) {
-  const [t, putT] = useState(draft), setT = (x: string) => { draft = x; putT(x) }, base = wide ? ask : EMPTY, r = t.trim() ? read(t, base) : null, n = r?.said.length ? plan(r.ask).plans.length : 0, hint = useHints(TYPED, !!t)
-  return <form className="askform" onSubmit={e => { e.preventDefault(); draft = ''; say(t, true); if (wide) setT('') }}>
-    <label className="field"><Icon n="spark" s={22} /><input aria-label="Describe your weekend. Type anything" value={t} onChange={e => setT(e.target.value)} placeholder={hint} enterKeyHint="go" /><button aria-label="Go" disabled={!t.trim()}><Icon n="send" s={18} /></button></label>
+  const [t, putT] = useState(draft), setT = (x: string) => { draft = x; putT(x) }, base = wide ? ask : EMPTY, r = t.trim() ? read(t, base) : null, n = r?.said.length ? plan(r.ask).plans.length : 0, hint = useHints(TYPED, !!t), [busy, reading] = useReading(1100)
+  const send = (x: string) => { if (!x.trim() || busy) return; putT(x); reading(() => { draft = ''; say(x, true); if (wide) setT('') }) }
+  return <form className={'askform' + (busy ? ' busy' : '')} aria-busy={busy} onSubmit={e => { e.preventDefault(); send(t) }}>
+    <label className="field"><Icon n="spark" s={22} /><input aria-label="Describe your weekend. Type anything" value={t} readOnly={busy} onChange={e => setT(e.target.value)} placeholder={hint} enterKeyHint="go" /><button aria-label="Go" disabled={!t.trim() || busy}><Icon n="send" s={18} /></button></label>
     <div className="under1">{r?.said.length ? <div className="got2" role="status"><AnimatePresence mode="popLayout" initial={false}>{r.said.map(x => <motion.span key={x} layout initial={{ scale: .6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: .6, opacity: 0 }} transition={{ type: 'spring', stiffness: 480, damping: 26 }}><Icon n="check" s={14} />{x}</motion.span>)}</AnimatePresence><b><Num v={n} /> fit</b></div>
-      : <Slide cls="hints">{HINTS.map(h => <button type="button" key={h} className="hint" onClick={() => say(h, true)}>{h}</button>)}</Slide>}</div>
-    {!wide && <button type="button" className="dark" onClick={start}>Plan my weekend</button>}
+      : <Slide cls="hints">{HINTS.map(h => <button type="button" key={h} className="hint" onClick={() => send(h)}>{h}</button>)}</Slide>}</div>
+    {!wide && <button type="button" className="dark" disabled={busy} onClick={start}>Plan my weekend</button>}
   </form>
 }
 /** A few weekends that work right now, one after another. */

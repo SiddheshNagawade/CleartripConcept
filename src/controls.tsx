@@ -106,7 +106,13 @@ export const GoPick = ({ ask, set }: P) => <div className="chips">{GO.map(o => <
 export const PICK: Record<string, [string, (p: P) => ReactNode]> = { back: ['When are you free?', WhenPick], budget: ['Budget', BudgetPick], people: ['People', PeoplePick], go: ['How will you go?', GoPick], vibes: ['Kind of place', VibePick], ride: ['Longest ride, one way', RidePick], sort: ['Sort', SortPick] }
 const ROWS: { k: Key[]; id: string; t: string; C: (p: P) => ReactNode }[] = [{ k: ['back', 'leave'], id: 'back', t: 'When are you free?', C: WhenPick }, { k: ['people'], id: 'people', t: 'People', C: PeoplePick }, { k: ['go'], id: 'go', t: 'How will you go?', C: GoPick }, { k: ['budget'], id: 'budget', t: 'Budget', C: BudgetPick }, { k: ['vibes'], id: 'vibes', t: 'How do you like your weekend?', C: PacePick }]
 export const Answers = ({ ask, set, open }: P & { open: Key[] }) => <div className="answers">{ROWS.filter(r => r.id === 'vibes' || r.id === 'go' || r.k.some(k => open.includes(k))).map(r => <section key={r.id} className={'ans ' + r.id}><h3>{r.t.replace('weekend', noun())}</h3><r.C ask={ask} set={set} /></section>)}</div>
+/** A short pause while it reads what you said, so you see it happen before the page changes. */
+export function useReading(ms: number) {
+  const [busy, set] = useState(false), t = useRef(0)
+  useEffect(() => () => clearTimeout(t.current), [])
+  return [busy, (then: () => void) => { if (busy) return; set(true); t.current = window.setTimeout(() => { set(false); then() }, ms) }] as const
+}
 export function SayBox({ say, hint, note }: { say: (t: string) => void; hint: string; note?: string }) {
-  const [t, setT] = useState('')
-  return <form className="saybox" onSubmit={e => { e.preventDefault(); say(t); setT('') }}><label><Icon n="spark" s={20} /><input aria-label="Add anything else" value={t} onChange={e => setT(e.target.value)} placeholder={hint} enterKeyHint="send" /><button aria-label="Add" disabled={!t.trim()}><Icon n="send" s={18} /></button></label>{note && <p role="status">{note}</p>}</form>
+  const [t, setT] = useState(''), [busy, read] = useReading(650), now = useRef(say); now.current = say
+  return <form className={'saybox' + (busy ? ' busy' : '')} aria-busy={busy} onSubmit={e => { e.preventDefault(); if (t.trim()) read(() => { now.current(t); setT('') }) }}><label><Icon n="spark" s={20} /><input aria-label="Add anything else" value={t} readOnly={busy} onChange={e => setT(e.target.value)} placeholder={hint} enterKeyHint="send" /><button aria-label="Add" disabled={!t.trim() || busy}><Icon n="send" s={18} /></button></label>{note && !busy && <p role="status">{note}</p>}</form>
 }

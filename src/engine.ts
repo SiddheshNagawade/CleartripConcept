@@ -1,3 +1,4 @@
+import { hopExtra, type Hop } from './rides'
 // Every price, bus and stay here is simulated. Travel times follow real routes from Pune.
 export const at = (day: number, h: number, m = 0) => day * 1440 + h * 60 + m
 // A trip starts on day 0. SUN is the day you come home and MON the morning after, whichever dates you pick.
@@ -52,6 +53,8 @@ export type Ask = {
   own?: Own
   /** the earliest you can leave home, and how full you like your days */
   from?: number; pace?: 'slow' | 'go'; sort?: Sort
+  /** how you get to the station in Pune, an auto if left out */
+  hop?: Hop
 }
 export type Sort = 'low' | 'near' | 'long'
 export const FREE = at(FRI, 18, 30)
@@ -298,7 +301,7 @@ function drive(t: Trip, a: Ask): Trip | string | null {
 }
 
 export const JUMP = 650
-export type Pick = { ret: string; stay: string | null; acts: string[]; /** the stay whose price went up */ raised?: string }
+export type Pick = { ret: string; stay: string | null; acts: string[]; /** the stay whose price went up */ raised?: string; /** rides to the station, and from the stop to your stay */ home?: Hop; near?: Hop }
 export type Plan = { trip: Trip; out: Leg; pick: Pick; day?: boolean; /** the stay the estimate is based on, until you choose */ base: string }
 
 const early = (p: Plan) => p.out.arr <= at(SAT, 3)
@@ -329,7 +332,7 @@ export function lines(p: Plan, n: number): Line[] {
     { label: p.pick.stay ? s.name : 'Stay, about', note: `${nt} night${nt > 1 ? 's' : ''}, ${rooms} room${rooms > 1 ? 's' : ''}`, cost: rate(p, s) * nt * rooms },
     { label: 'Things to do', note: acts ? 'Only what you kept' : 'Nothing paid', cost: acts * n },
     { label: 'Food, kept aside', note: `About ${inr(p.trip.food)} a day${n > 1 ? ' each' : ''}`, cost: Math.round(p.trip.food * days * n / 10) * 10, forgot: true },
-    { label: 'Getting around', note: p.trip.localNote, cost: p.trip.local * Math.ceil(n / 3), forgot: true },
+    { label: 'Getting around', note: p.trip.road ? p.trip.localNote : p.day ? 'To the station, and once you’re there' : 'To the station, your stay and outings', cost: p.trip.local * Math.ceil(n / 3) + hopExtra(p, s, n), forgot: true },
     { label: 'Small things', note: p.trip.smallNote, cost: p.trip.small * n, forgot: true },
   ]
   return all.filter((l, i) => !(p.day && i === 1) && !(p.trip.road && l.label === 'Getting around' && !l.cost))
@@ -351,7 +354,7 @@ export function goDates(a: Ask, from: number, to: number, off = false): Ask {
 export const backOf = (a: Ask) => a.back ?? at(SUN, 21)
 
 function make(t: Trip, out: Leg, ret: string, a: Ask): Plan {
-  const p: Plan = { trip: t, out, pick: { ret, stay: null, acts: [] }, day: a.day, base: t.stays[0].id }
+  const p: Plan = { trip: t, out, pick: { ret, stay: null, acts: [], ...(a.hop && !t.road ? { home: a.hop } : {}) }, day: a.day, base: t.stays[0].id }
   if (!a.day) for (const x of t.acts) if (p.pick.acts.length < (a.pace === 'slow' ? 1 : a.pace === 'go' ? 3 : 2) + more && fits(x, p) && !clash(x, p)) p.pick.acts.push(x.id)
   // best stay that keeps the whole weekend inside the budget, else the cheapest one
   const opts = ranked(t, out)

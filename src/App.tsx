@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { EMPTY, plan, SAT, retOf, when, type Ask, type Pick, type Plan, type Result, setDays } from './engine'
+import type { Hop } from './rides'
 import { read, type Key } from './read'
 import { Home, PhoneNav, Quick } from './start'
 import { List } from './list'
@@ -20,6 +21,8 @@ export type Ctx = {
   learn: (a: Ask, msg: string) => void; openTrip: (p: Plan) => void
   setPlan: (p: Plan, msg?: string) => void; change: (x: Partial<Pick>, msg?: string) => void
   reveal: (k: Key) => void
+  /** how you reach the station, kept for every trip */
+  setHop: (h: Hop, msg: string) => void
   fresh: boolean; setFresh: (b: boolean) => void; restart: () => void
 }
 export type PC = Omit<Ctx, 'p'> & { p: Plan }
@@ -73,6 +76,7 @@ export function App() {
   const learn = (a: Ask, msg: string) => { const before = ask; putAsk(a); setNote(''); setUndo({ msg, back: () => putAsk(before) }) }
   const setPlan = (q: Plan, msg?: string) => { const before = p, put = (x: Plan) => { setP(x); setKept(k => ({ ...k, [x.trip.id]: x })) }; put(q); setUndo(msg && before ? { msg, back: () => put(before) } : null) }
   const change = (x: Partial<Pick>, msg?: string) => p && setPlan({ ...p, pick: { ...p.pick, ...x } }, msg)
+  const setHop = (h: Hop, msg: string) => { if (!p) return; const was = ask, before = p, put = (x: Plan) => { setP(x); setKept(k => ({ ...k, [x.trip.id]: x })) }; putAsk({ ...ask, hop: h }); put({ ...p, pick: { ...p.pick, home: h } }); setUndo({ msg, back: () => { putAsk(was); put(before) } }) }
   const openTrip = (q: Plan) => { spot.current = scroller.current?.scrollTop ?? 0; setP(q); go('trip', q) }
   const restart = () => { setAsk(EMPTY); setText(''); setNote(''); setOpen(ALL); setKept({}); setFresh(true); go('home') }
   setDays(ask)
@@ -82,7 +86,7 @@ export function App() {
   const planning = wide && screen === 'quick'
   // a trip you already changed keeps your stay and times
   const base = plan(ask), res = { ...base, plans: base.plans.map(q => { const k = kept[q.trip.id]; return k && k.trip.rets[0]?.end === q.trip.rets[0]?.end && k.trip.road?.by === q.trip.road?.by && (!q.trip.road || k.trip.fri?.dep === q.trip.fri?.dep && k.trip.sat?.dep === q.trip.sat?.dep) && !!k.day === !!ask.day && (ask.leave !== 'sat' || k.out.dep >= SAT * 1440) ? k : q }) }
-  const c: Ctx = { ask, setAsk, res, p, go, screen, text, note, open, say, start, sheet, setSheet, wide, learn, openTrip, setPlan, change, fresh, setFresh, restart, reveal: k => { setOpen(o => o.includes(k) ? o : [...o, k]); setTimeout(() => document.querySelector('.ans.' + k)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60) } }
+  const c: Ctx = { ask, setAsk, res, p, go, screen, text, note, open, say, start, sheet, setSheet, wide, learn, openTrip, setPlan, change, setHop, fresh, setFresh, restart, reveal: k => { setOpen(o => o.includes(k) ? o : [...o, k]); setTimeout(() => document.querySelector('.ans.' + k)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60) } }
 
   return (
     <MotionConfig reducedMotion="user">
