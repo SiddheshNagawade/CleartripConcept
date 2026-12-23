@@ -13,10 +13,12 @@ type Tab = (typeof KINDS)[number][1] | 'Weekends'
 const Tabs = ({ tab, set }: { tab: Tab; set: (t: Tab) => void }) => <div className="tabs" role="tablist">{[...KINDS, ['calendar', 'Weekends', 'orange'] as const].map(([i, t, c]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''} onClick={() => set(t)}><i className={'disc ' + c}><Icon n={i} s={18} /></i>{t}{t === 'Weekends' && <em className="new">NEW</em>}</button>)}</div>
 const HINTS = ['Two of us, 8K, somewhere quiet', 'Beach, back by Sunday night', 'On my bike, back by Sunday night']
 
+// what you were typing stays when the screen changes size
+let draft = ''
 /** Type anything. What it understood shows up while you are still typing. */
 function Ask({ say, start, wide, ask }: Ctx) {
-  const [t, setT] = useState(''), base = wide ? ask : EMPTY, r = t.trim() ? read(t, base) : null, n = r?.said.length ? plan(r.ask).plans.length : 0, hint = useHints(HINTS, !!t)
-  return <form className="askform" onSubmit={e => { e.preventDefault(); say(t, true); if (wide) setT('') }}>
+  const [t, putT] = useState(draft), setT = (x: string) => { draft = x; putT(x) }, base = wide ? ask : EMPTY, r = t.trim() ? read(t, base) : null, n = r?.said.length ? plan(r.ask).plans.length : 0, hint = useHints(HINTS, !!t)
+  return <form className="askform" onSubmit={e => { e.preventDefault(); draft = ''; say(t, true); if (wide) setT('') }}>
     <label className="field"><Icon n="spark" s={22} /><input aria-label="Describe your weekend. Type anything" value={t} onChange={e => setT(e.target.value)} placeholder={hint} enterKeyHint="go" /><button aria-label="Go" disabled={!t.trim()}><Icon n="send" s={18} /></button></label>
     <div className="under1">{r?.said.length ? <div className="got2" role="status"><AnimatePresence mode="popLayout" initial={false}>{r.said.map(x => <motion.span key={x} layout initial={{ scale: .6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: .6, opacity: 0 }} transition={{ type: 'spring', stiffness: 480, damping: 26 }}><Icon n="check" s={14} />{x}</motion.span>)}</AnimatePresence><b><Num v={n} /> fit</b></div>
       : <div className="hints">{HINTS.map(h => <button type="button" key={h} className="hint" onClick={() => say(h, true)}>{h}</button>)}</div>}</div>

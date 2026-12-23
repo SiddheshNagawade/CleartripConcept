@@ -2,6 +2,8 @@
 
 A trip planner that starts from when you must be home, and plans backwards from there.
 
+**Try it:** https://siddhesh-weekend-planner.vercel.app
+
 Made by Siddhesh Nagawade for the Razorpay product design internship assignment.
 
 ## Things to try
@@ -12,7 +14,9 @@ Made by Siddhesh Nagawade for the Razorpay product design internship assignment.
 4. Pick other days, up to four nights.
 5. Open a trip, change the stay, and book it.
 
-It works on a phone and on a computer.
+It works on a phone and on a computer. On a computer, press **Phone view** in the corner and the screen shrinks to a phone.
+
+If you stop for a few seconds, a soft glow shows the next step.
 
 ## Good to know
 

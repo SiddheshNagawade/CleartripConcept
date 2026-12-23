@@ -7,6 +7,7 @@ import { List } from './list'
 import { Trip, Foot } from './trip'
 import { Book, Done } from './book'
 import { Sheets } from './sheets'
+import { Guide, useDragRows } from './guide'
 
 export type Screen = 'home' | 'quick' | 'list' | 'trip' | 'book' | 'done'
 export type Ctx = {
@@ -71,6 +72,7 @@ export function App() {
   const openTrip = (q: Plan) => { spot.current = scroller.current?.scrollTop ?? 0; setP(q); go('trip') }
   const restart = () => { setAsk(EMPTY); setText(''); setNote(''); setOpen(ALL); setKept({}); setFresh(true); go('home') }
   setDays(ask)
+  useDragRows(!wide && window.parent !== window)
   // a trip you already changed keeps your stay and times
   const base = plan(ask), res = { ...base, plans: base.plans.map(q => { const k = kept[q.trip.id]; return k && k.trip.rets[0]?.end === q.trip.rets[0]?.end && k.trip.road?.by === q.trip.road?.by && (!q.trip.road || k.trip.fri?.dep === q.trip.fri?.dep && k.trip.sat?.dep === q.trip.sat?.dep) && !!k.day === !!ask.day && (ask.leave !== 'sat' || k.out.dep >= SAT * 1440) ? k : q }) }
   const c: Ctx = { ask, setAsk, res, p, go, screen, text, note, open, say, start, sheet, setSheet, wide, learn, openTrip, setPlan, change, fresh, setFresh, restart, reveal: k => { setOpen(o => o.includes(k) ? o : [...o, k]); setTimeout(() => document.querySelector('.ans.' + k)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60) } }
@@ -93,6 +95,7 @@ export function App() {
         {screen === 'trip' && p && !wide && <Foot {...c} p={p} />}
         <AnimatePresence>{undo && !sheet && <motion.div key="u" role="status" className="toast" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 10, opacity: 0 }}><span>{undo.msg}</span><button onClick={() => { undo.back(); setUndo(null) }}>Undo</button></motion.div>}</AnimatePresence>
         <AnimatePresence>{sheet && <Sheets key="s" {...c} />}</AnimatePresence>
+        <Guide />
       </main>
     </MotionConfig>
   )
