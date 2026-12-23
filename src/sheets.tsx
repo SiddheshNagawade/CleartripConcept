@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { WORK, at, clock, each, hrs, inr, isEarly, letsIn, lines, rate, retOf, SAT, stayOf, total, when, type Ask, type Plan, type Stay, isWeekend, dateOf } from './engine'
 import { Icon, Sheet } from './ui'
 import { Num } from './controls'
+import { Compare } from './compare'
 import type { Ctx } from './App'
 
-export function Sheets({ sheet, setSheet, p, ask }: Ctx) { return p && sheet === 'share' ? <Share p={p} ask={ask} close={() => setSheet(null)} /> : null }
+export function Sheets(c: Ctx & { peek: (p: Plan) => void }) { const { sheet, setSheet, p, ask } = c; return sheet === 'compare' ? <Compare c={c} open={c.peek} /> : p && sheet === 'share' ? <Share p={p} ask={ask} close={() => setSheet(null)} /> : null }
 export function Stays({ p, change }: Ctx & { p: Plan }) {
   const best = p.trip.stays.find(s => s.id === p.base)!, ls = [...p.trip.stays].sort((a, b) => a === best ? -1 : b === best ? 1 : +letsIn(b, p.out) - +letsIn(a, p.out) || a.price - b.price)
   return <div className="stays">{ls.map(s => <StayCard key={s.id} s={s} p={p} best={s === best} pick={() => { change({ stay: s.id }, `Staying at ${s.name}`) }} />)}<p className="sub">Sorted by what fits your times and money. None of these are ads.</p></div>

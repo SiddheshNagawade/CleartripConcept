@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { EMPTY, plan, SAT, retOf, when, type Ask, type Pick, type Plan, type Result, setDays } from './engine'
 import { read, type Key } from './read'
@@ -7,6 +7,7 @@ import { List } from './list'
 import { Trip, Foot } from './trip'
 import { Book, Done } from './book'
 import { Sheets } from './sheets'
+import { Pile } from './compare'
 import { Guide, useDragRows } from './guide'
 import { W, boot, inside, pathOf, save, titleOf } from './pages'
 
@@ -46,10 +47,12 @@ export function App() {
     const f = (e: PopStateEvent) => { const h = hist.current, to = e.state?.s as typeof h | undefined; if (!to) return; if (sheetOpen.current && to.i < h.i) { setSheet(null); W.history.forward(); return } hist.current = { ...to }; setScreen(to.s[to.i]) }
     W.addEventListener('popstate', f); return () => W.removeEventListener('popstate', f)
   }, [])
+  // opened from the comparison, so going back lands on it again
+  const peeked = useRef(false), peek = (q: Plan) => { openTrip(q); peeked.current = true }
   const first = useRef(true)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (first.current) { first.current = false; return }
-    const el = scroller.current; el?.focus({ preventScroll: true }); setSheet(null); setUndo(null)
+    const el = scroller.current; el?.focus({ preventScroll: true }); setSheet(screen === 'list' && last.current === 'trip' && peeked.current ? 'compare' : null); setUndo(null); if (screen !== 'trip') peeked.current = false
     // coming back from a trip puts you where you were in the list
     el?.scrollTo(0, screen === 'list' && last.current === 'trip' ? spot.current : 0); last.current = screen
   }, [screen])
@@ -85,21 +88,20 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <main className={'app s-' + screen}>
         <div className="scroll" ref={scroller} tabIndex={-1}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={planning ? 'home' : screen} className="screen" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .16 }}>
+            <div key={planning ? 'home' : screen} className="screen in">
               {(screen === 'home' || planning) && <Home {...c} />}
               {screen === 'quick' && !wide && <Quick {...c} />}
               {screen === 'list' && <List {...c} />}
               {screen === 'trip' && p && <Trip {...c} p={p} />}
               {screen === 'book' && p && <Book {...c} p={p} />}
               {screen === 'done' && p && <Done {...c} p={p} />}
-            </motion.div>
-          </AnimatePresence>
+            </div>
         </div>
         {screen === 'home' && !wide && <PhoneNav />}
         {screen === 'trip' && p && !wide && <Foot {...c} p={p} />}
+        {screen === 'list' && !fresh && sheet !== 'compare' && <Pile c={c} up={!!undo} />}
         <AnimatePresence>{undo && !sheet && <motion.div key="u" role="status" className="toast" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 10, opacity: 0 }}><span>{undo.msg}</span><button onClick={() => { undo.back(); setUndo(null) }}>Undo</button></motion.div>}</AnimatePresence>
-        <AnimatePresence>{sheet && <Sheets key="s" {...c} />}</AnimatePresence>
+        <AnimatePresence>{sheet && <Sheets key="s" {...c} peek={peek} />}</AnimatePresence>
         <Guide />
       </main>
     </MotionConfig>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { EMPTY, inr, each, plan, when, retOf, noun } from './engine'
 import { read } from './read'
-import { Icon, Logo } from './ui'
+import { Icon, Logo, Slide } from './ui'
 import { Scene } from './Scene'
 import { Answers, Num, SayBox, useHints } from './controls'
 import type { Ctx } from './App'
@@ -23,7 +23,7 @@ function Ask({ say, start, wide, ask }: Ctx) {
   return <form className="askform" onSubmit={e => { e.preventDefault(); draft = ''; say(t, true); if (wide) setT('') }}>
     <label className="field"><Icon n="spark" s={22} /><input aria-label="Describe your weekend. Type anything" value={t} onChange={e => setT(e.target.value)} placeholder={hint} enterKeyHint="go" /><button aria-label="Go" disabled={!t.trim()}><Icon n="send" s={18} /></button></label>
     <div className="under1">{r?.said.length ? <div className="got2" role="status"><AnimatePresence mode="popLayout" initial={false}>{r.said.map(x => <motion.span key={x} layout initial={{ scale: .6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: .6, opacity: 0 }} transition={{ type: 'spring', stiffness: 480, damping: 26 }}><Icon n="check" s={14} />{x}</motion.span>)}</AnimatePresence><b><Num v={n} /> fit</b></div>
-      : <div className="hints">{HINTS.map(h => <button type="button" key={h} className="hint" onClick={() => say(h, true)}>{h}</button>)}</div>}</div>
+      : <Slide cls="hints">{HINTS.map(h => <button type="button" key={h} className="hint" onClick={() => say(h, true)}>{h}</button>)}</Slide>}</div>
     {!wide && <button type="button" className="dark" onClick={start}>Plan my weekend</button>}
   </form>
 }
@@ -32,7 +32,7 @@ function Show({ res, ask, openTrip }: Ctx) {
   const ps = res.plans.slice(0, 5), [i, set] = useState(0), p = ps[i % (ps.length || 1)]
   useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t = setInterval(() => set(x => x + 1), 3200); return () => clearInterval(t) }, [])
   if (!p) return null
-  return <button type="button" className="show" onClick={() => openTrip(p)} aria-label={`${p.trip.name}, ${inr(each(p, ask.people))}, home ${when(retOf(p).end)}`}><AnimatePresence initial={false}><motion.span key={p.trip.id} className="showpic" initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: .6 }}><Scene art={p.trip.art} /></motion.span></AnimatePresence><span className="showtag"><b>{p.trip.name}</b> <Num v={inr(each(p, ask.people))} /><small>{ask.people === 1 ? 'for one, home' : 'each, home'} {when(retOf(p).end)}</small></span></button>
+  return <button type="button" className="show" onClick={() => openTrip(p)} aria-label={`${p.trip.name}, ${inr(each(p, ask.people))}, home ${when(retOf(p).end)}`}><AnimatePresence initial={false}><motion.span key={p.trip.id} className="showpic" initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { delay: .6, duration: .01 } }} transition={{ duration: .6 }}><Scene art={p.trip.art} /></motion.span></AnimatePresence><span className="showtag"><b>{p.trip.name}</b> <Num v={inr(each(p, ask.people))} /><small>{ask.people === 1 ? 'for one, home' : 'each, home'} {when(retOf(p).end)}</small></span></button>
 }
 const OFFERS = [['hotel', 'Flat 25% off', 'on your first hotel booking', 'green'], ['bus', 'Flat 12% off', 'on your first bus booking', 'orange'], ['flight', 'Min. ₹500 off', 'on group flight bookings', 'blue']] as const
 const SUBS: Record<string, string> = { Flights: 'Up to 25% off', Hotels: '30-80% off', Trains: 'Flat 10% off', Buses: 'Flat 15% off', Holidays: 'Up to 25% off' }

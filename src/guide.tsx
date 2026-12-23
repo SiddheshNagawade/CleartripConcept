@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 const NEXT = [
   '.sheet .cta', '.err .cta', '.whybox .chip', '.pop header .link', '.jump .opt', '.none .opt',
   '.s-home .strip2', '.s-home .strip2 .field', '.s-home .tabs>button:last-child[aria-selected=false]', '.s-quick .panel:not(:has(.got)) .field', '.s-quick .panelfoot button.cta', '.s-quick aside button.mini3', '.s-home .wk .field', '.s-home .wk .dark',
-  '.s-quick .dock .cta', '.s-list .card', '.s-list .filterrow .saybox label', '.s-list .float .saybox label',
+  '.s-quick .dock .cta', '.pile.two', '.s-list .card', '.s-list .filterrow .saybox label', '.s-list .float .saybox label',
   '.s-trip .foot .cta', '.s-trip .buy .cta', '.s-book .narrow .cta', '.s-done .narrow .cta:not(:disabled)',
 ]
 const FIRST = 7000, AGAIN = 13000, TIMES = 3
@@ -57,8 +57,7 @@ export function Guide() {
 /** With a mouse, rows that slide sideways can be dragged like on a phone. */
 export function useDragRows(on: boolean) {
   useEffect(() => {
-    if (!on) return
-    document.documentElement.classList.add('inphone')
+    if (on) document.documentElement.classList.add('inphone')
     let el: HTMLElement | null = null, x = 0, from = 0, moved = false
     const down = (e: PointerEvent) => { moved = false; el = null; if (e.pointerType !== 'mouse') return; for (let n = e.target as HTMLElement | null; n && !n.classList.contains('scroll'); n = n.parentElement) if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) { el = n; x = e.clientX; from = n.scrollLeft; break } }
     const move = (e: PointerEvent) => { if (!el) return; if (Math.abs(e.clientX - x) > 6) { moved = true; el.style.scrollSnapType = 'none' } if (moved) el.scrollLeft = from - (e.clientX - x) }

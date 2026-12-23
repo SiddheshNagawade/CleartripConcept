@@ -43,6 +43,8 @@ export type Ask = {
   budget: number; people: number; leave: 'fri' | 'sat' | null; back: number | null; vibes: Vibe[]
   /** learned while you use it */
   max?: number; no: Mode[]; quiet?: boolean; easy?: boolean; not: Vibe[]; hide: string[]; pins: string[]
+  /** places you typed by name, they come first */
+  lead?: string[]
   day?: boolean
   /** the day you leave, counted from Friday 25 December, and nights beyond a usual weekend */
   start?: number; more?: number
@@ -370,7 +372,7 @@ function find(a: Ask): Result {
     // easy on the legs leaves out climbs and long stairs too
     const t = a.easy ? { ...by, acts: by.acts.filter(x => !/climb|steps|trek/i.test(x.note)) } : by
     // a place you pinned never just disappears, it says what ruled it out
-    const out = (why: string) => { if (a.pins.includes(t.id)) dropped.push({ trip: t, why, kind: 'filter' }) }
+    const out = (why: string) => { if (a.pins.includes(t.id) || a.lead?.includes(t.id)) dropped.push({ trip: t, why, kind: 'filter' }) }
     if (a.not.includes(t.vibe)) { out(`You said no ${VIBES.find(v => v.v === t.vibe)!.t.toLowerCase()}`); continue }
     if (a.quiet && t.crowd) { out('It gets crowded'); continue }
     if (a.easy && t.steps) { out('It needs a lot of walking'); continue }
@@ -396,7 +398,7 @@ function find(a: Ask): Result {
   return { plans, dropped }
 }
 /** Time there counts most, long rides and tired Mondays count against. */
-const rank = (p: Plan, a: Ask) => (a.pins.includes(p.trip.id) ? 5000 : 0) + (a.vibes.includes(p.trip.vibe) ? 1000 : 0) + (a.pace === 'slow' ? -ride(p) / 6 - (p.trip.steps ? 25 : 0) : a.pace === 'go' ? p.pick.acts.length * 14 : 0) + there(p) / 60 - ride(p) / 40 - (rest(p) < 240 ? 60 : 0) + (each(p, a.people) < a.budget * .8 ? 3 : 0) + (p.trip.crowd ? -2 : 0)
+const rank = (p: Plan, a: Ask) => (a.lead?.includes(p.trip.id) ? 5000 : 0) + (a.vibes.includes(p.trip.vibe) ? 1000 : 0) + (a.pace === 'slow' ? -ride(p) / 6 - (p.trip.steps ? 25 : 0) : a.pace === 'go' ? p.pick.acts.length * 14 : 0) + there(p) / 60 - ride(p) / 40 - (rest(p) < 240 ? 60 : 0) + (each(p, a.people) < a.budget * .8 ? 3 : 0) + (p.trip.crowd ? -2 : 0)
 /** The least each place can cost with these answers. The budget control draws its limits from this. */
 export const prices = (a: Ask) => plan({ ...a, budget: 0 }).dropped.filter(d => d.kind === 'money').map(d => ({ trip: d.trip, min: d.over! })).sort((x, y) => x.min - y.min)
 export const VIBES: { v: Vibe; t: string }[] = [{ v: 'hills', t: 'Hills' }, { v: 'beach', t: 'Beach' }, { v: 'old', t: 'Old places' }, { v: 'city', t: 'City' }, { v: 'thrill', t: 'Adventure' }]

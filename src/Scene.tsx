@@ -1,13 +1,9 @@
-import { useId } from 'react'
 /** Small drawn views, one per place, so no stock photos pretend to be the real thing. */
 export function Scene({ art }: { art: string }) {
-  const u = useId().replace(/:/g, '')
   const sky: Record<string, [string, string]> = { hills: ['#bfe0e6', '#fdf0dc'], fort: ['#ffd0a6', '#ffeeda'], ghat: ['#c9d6e4', '#eef1ea'], palms: ['#ff9f7a', '#ffe0ae'], palace: ['#f6c9a8', '#fff0d9'], plateau: ['#a9cfe0', '#f7ecd0'], plateau2: ['#c4dcec', '#fbf0e0'], forest: ['#d9e4d0', '#f4efdc'], river: ['#bcdde0', '#eef3e2'], rapids: ['#a8d3df', '#e6f2ec'], vine: ['#f3c78e', '#fdebc8'], caves: ['#e9b48c', '#f9e2c4'], city: ['#2b3a67', '#e58f6e'], lake: ['#b7cfe3', '#f3e9dc'], cove: ['#8fd0d6', '#fbeed3'] }
   const [a, b] = sky[art] ?? sky.hills
   return (
-    <svg viewBox="0 0 340 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="scene">
-      <defs><linearGradient id={u} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient></defs>
-      <rect width="340" height="130" fill={`url(#${u})`} />
+    <svg viewBox="0 0 340 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="scene" style={{ background: `linear-gradient(${a},${b})` }}>
       {art === 'hills' && <g>
         <circle cx="262" cy="36" r="15" fill="#fff6e0" />
         <path d="M0 78 52 48l38 22 46-36 58 40 44-24 52 30 50-22v72H0Z" fill="#8fb9b0" />

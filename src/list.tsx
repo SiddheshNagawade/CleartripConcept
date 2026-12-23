@@ -10,7 +10,7 @@ const OPEN = 168
 const ppl = (n: number) => `${n} ${n > 1 ? 'people' : 'person'}`
 const Noun = () => noun() === 'trip' ? 'Trip' : 'Weekend'
 const NONE = { hills: 'No hill trip', beach: 'No beach', old: 'No old place', city: 'No city', thrill: 'No adventure trip' }
-let nudged = false
+let nudged = false, checked = ''
 
 function SwipeCard({ p, all, c, first }: { p: Plan; all: Plan[]; c: Ctx; first: boolean }) {
   const { ask, learn, openTrip, wide } = c, id = p.trip.id, pinned = ask.pins.includes(id)
@@ -19,7 +19,7 @@ function SwipeCard({ p, all, c, first }: { p: Plan; all: Plan[]; c: Ctx; first: 
   // the first card moves a little once, so people find out it can
   useEffect(() => { if (!first || nudged || wide) return; nudged = true; const t = setTimeout(() => animate(x, [0, -64, 0], { duration: 1.1, times: [0, .45, 1], ease: 'easeInOut' }), 700); return () => clearTimeout(t) }, [])
   useEffect(() => { if (!open) return; const f = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) to(0) }; addEventListener('pointerdown', f); return () => removeEventListener('pointerdown', f) }, [open])
-  const pin = () => { to(0); learn({ ...ask, pins: pinned ? ask.pins.filter(i => i !== id) : [...ask.pins, id] }, pinned ? `${p.trip.name} unpinned` : `${p.trip.name} pinned to the top`) }
+  const pin = () => { to(0); c.setAsk({ ...ask, pins: pinned ? ask.pins.filter(i => i !== id) : [...ask.pins, id] }) }
   const ask4 = () => { to(0); setWhy(true) }
   const drop = (r?: Reason) => { setTimeout(() => document.querySelector<HTMLElement>('.toast button')?.focus({ preventScroll: true }), 60); learn({ ...ask, ...(r?.patch ?? {}), hide: [...ask.hide, id], pins: ask.pins.filter(i => i !== id) }, r?.also ? `${p.trip.name} is gone, and ${r.also} more like it` : `${p.trip.name} is gone`) }
   return (
@@ -36,7 +36,7 @@ function SwipeCard({ p, all, c, first }: { p: Plan; all: Plan[]; c: Ctx; first: 
             <small className="incl">{ask.people > 1 ? 'Each. ' : ''}{p.trip.road ? OWN[p.trip.road.by].cost : p.out.mode === 'bus' ? 'Bus' : p.out.mode === 'train' ? 'Train' : 'Flight'} both ways{p.day ? '' : `, ${nights(p)} night${nights(p) > 1 ? 's' : ''}`}{p.trip.road ? ' and food' : ', food and autos'}</small>
           </span>
         </button>
-        {wide ? <span className="tools"><button aria-label={`${pinned ? 'Unpin' : 'Pin'} ${p.trip.name}`} onClick={pin}><Icon n="pin" s={18} /></button><button aria-label={`Remove ${p.trip.name}`} onClick={ask4}><Icon n="close" s={18} /></button></span>
+        {wide ? <span className="tools"><button className={pinned ? 'on' : ''} aria-pressed={pinned} aria-label={`Pin ${p.trip.name}`} title={pinned ? 'Unpin' : 'Pin to compare'} onClick={pin}><Icon n="pin" s={18} /></button><button aria-label={`Remove ${p.trip.name}`} title="Not this one" onClick={ask4}><Icon n="close" s={18} /></button></span>
           : <button className="more3" aria-label={`Options for ${p.trip.name}`} aria-expanded={open} onClick={() => to(open ? 0 : -OPEN)}><Icon n="dots" s={20} /></button>}
         <AnimatePresence>{why && <Why key="w" p={p} rs={reasons(p, all, ask)} drop={drop} close={() => setWhy(false)} />}</AnimatePresence>
       </motion.article>
@@ -63,13 +63,17 @@ function Checking({ c, done }: { c: Ctx; done: () => void }) {
 
 export function List(c: Ctx) {
   const { ask, setAsk, res, go, say, note, wide, fresh, setFresh, learn, openTrip } = c, [more, setMore] = useState(false), [pop, setPop] = useState<string | null>(null), flip = (k: string) => setPop(x => x === k ? null : k)
-  const set = (a: Ask, m: string) => learn(a, m), pins = res.plans.filter(p => ask.pins.includes(p.trip.id)), rest4 = res.plans.filter(p => !ask.pins.includes(p.trip.id))
-  const n = res.plans.length, best = rest4.slice(0, wide ? 4 : 3), others = rest4.slice(best.length), gone = ask.hide.map(trip)
+  // the same answers don’t need checking twice
+  const key = JSON.stringify({ ...ask, pins: [], hide: [] }), again = fresh && key === checked, wait = fresh && !again
+  useEffect(() => { if (again) setFresh(false) }, [again])
+  const set = (a: Ask, m: string) => learn(a, m)
+  const n = res.plans.length, best = res.plans.slice(0, wide ? 4 : 3), others = res.plans.slice(best.length), gone = ask.hide.map(trip)
   const pills: [string, string, boolean][] = [['sort', sortText(ask), !!ask.sort], ['back', `${when(fromOf(ask))} to ${when(ask.back ?? at(SUN, 21))}`, ask.back !== null || !!ask.leave || !isWeekend()], ['budget', `Under ${inr(ask.budget)}`, true], ['people', ppl(ask.people), ask.people > 1], ['go', goText(ask.own), !!ask.own], ['ride', ask.max ? `Ride under ${hrs(ask.max)}` : 'Ride time', !!ask.max], ['vibes', ask.vibes.length ? ask.vibes.map(v => VIBES.find(x => x.v === v)!.t).join(', ') : 'Kind of place', !!ask.vibes.length]]
   const learned: [string, Ask][] = [...ask.no.map((m): [string, Ask] => [`No ${MODES[m]}`, { ...ask, no: ask.no.filter(x => x !== m) }]), ...(ask.quiet ? [['Not crowded', { ...ask, quiet: undefined }] as [string, Ask]] : []), ...(ask.easy ? [['Less walking', { ...ask, easy: undefined }] as [string, Ask]] : []), ...ask.not.map((v): [string, Ask] => [`No ${VIBES.find(x => x.v === v)!.t.toLowerCase()}`, { ...ask, not: ask.not.filter(x => x !== v) }]), ...(ask.day ? [[`Only ${dname(SAT)}`, { ...ask, day: undefined }] as [string, Ask]] : [])]
   const fix = (d: Dropped): [string, Ask] | null => d.kind === 'route' && ask.own ? ['By bus or train', { ...ask, own: undefined }] : d.kind === 'route' || d.kind === 'filter' ? null : d.kind === 'money' ? [`Add ${inr(Math.ceil(d.over! / 100) * 100)}`, { ...ask, budget: ask.budget + Math.ceil(d.over! / 100) * 100 }] : ask.day ? null : !d.trip.sat && ask.leave === 'sat' ? [`Leave ${dname(FRI)}`, { ...ask, leave: 'fri' }] : d.trip.rets[0].end > at(MON, 0) ? [`Return ${dname(MON)}`, { ...ask, back: at(MON, 9) }] : ['Return later', { ...ask, back: at(SUN, 23, 59) }]
   const Pop = pop ? PICK[pop][1] : null
-  const lostPins = res.dropped.filter(d => ask.pins.includes(d.trip.id) && !(d.trip.id === 'goabus' && ask.pins.includes('goa')))
+  const held = [...ask.pins, ...(ask.lead ?? [])]
+  const lostPins = res.dropped.filter(d => held.includes(d.trip.id) && !(d.trip.id === 'goabus' && held.includes('goa')))
   const cards = (ps: Plan[], first?: boolean) => <div className="grid"><AnimatePresence mode="popLayout" initial={false}>{ps.map((p, i) => <SwipeCard key={p.trip.id} p={p} all={res.plans} c={c} first={!!first && !i} />)}</AnimatePresence></div>
   return <>
     <div className="listtop">
@@ -79,19 +83,18 @@ export function List(c: Ctx) {
       <AnimatePresence initial={false}>{pop && <motion.div key={pop} className="popwrap" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: .22 }}><div className="pop" role="group" aria-label={PICK[pop][0]}><header><h3>{PICK[pop][0]}</h3><button className="link" onClick={() => setPop(null)}>Done</button></header>{Pop && <Pop ask={ask} set={setAsk} />}</div></motion.div>}</AnimatePresence>
     </div>
     <div className="wrap results">
-      {fresh ? <Checking c={c} done={() => setFresh(false)} /> : !n ? <div className="none"><h1>Nothing fits this yet</h1><p className="sub">{waysOut(ask).length > 1 ? 'Any one of these fixes it.' : 'This fixes it.'}</p>{waysOut(ask).map(w => <button key={w.title} className="opt" onClick={() => set(w.ask, w.title)}><span><b>{w.title}</b><small>{w.sub}</small></span><Icon n="right" s={18} /></button>)}</div> : <>
+      {wait ? <Checking c={c} done={() => { checked = key; setFresh(false) }} /> : !n ? <div className="none"><h1>Nothing fits this yet</h1><p className="sub">{waysOut(ask).length > 1 ? 'Any one of these fixes it.' : 'This fixes it.'}</p>{waysOut(ask).map(w => <button key={w.title} className="opt" onClick={() => set(w.ask, w.title)}><span><b>{w.title}</b><small>{w.sub}</small></span><Icon n="right" s={18} /></button>)}</div> : <>
         <h1><Num v={n} /> {noun(n)} that {n > 1 ? 'get' : 'gets'} you home on time</h1>
         {ask.vibes.length > 0 && !res.plans.some(p => ask.vibes.includes(p.trip.vibe)) && <p className="tellme">{NONE[ask.vibes[0]]} fits these answers. Here’s what does.</p>}
         {lostPins.map(d => <p key={d.trip.id} className="tellme">{d.trip.name} is out. {d.why}.</p>)}
-        {!wide && !gone.length && <p className="sub swipehint">Slide a card left to pin or remove it.</p>}
-        {pins.length > 0 && <>{cards(pins, true)}{rest4.length > 0 && <h2>Best for you</h2>}</>}
-        {cards(best, !pins.length)}
+        {!wide && !gone.length && <p className="sub swipehint">Slide a card left. Pin the ones you like, remove the ones you don’t.</p>}
+        {cards(best, true)}
         {others.length > 0 && <><h2>More that fit</h2>{cards(others)}</>}
       </>}
-      {!fresh && (res.dropped.length > 0 || gone.length > 0) && <section className="didnt"><button aria-expanded={more} onClick={() => setMore(!more)}><span>{gone.length ? 'Removed and didn’t fit' : 'Didn’t fit'} <small>{gone.length + res.dropped.length}</small></span><i className={more ? 'up' : ''}><Icon n="down" /></i></button>
+      {!wait && (res.dropped.length > 0 || gone.length > 0) && <section className="didnt"><button aria-expanded={more} onClick={() => setMore(!more)}><span>{gone.length ? 'Removed and didn’t fit' : 'Didn’t fit'} <small>{gone.length + res.dropped.length}</small></span><i className={more ? 'up' : ''}><Icon n="down" /></i></button>
         {more && <ul>{gone.map(t => <li key={'g' + t.id}><span><b>{t.name}</b><small>You removed it</small></span><button className="link" onClick={() => set({ ...ask, hide: ask.hide.filter(x => x !== t.id) }, `${t.name} is off your removed list`)}>Bring back</button></li>)}{res.dropped.map(d => { const f = fix(d); return <li key={d.trip.id}><span><b>{d.trip.name}</b><small>{d.why}</small></span>{f && <button className="link" onClick={() => set(f[1], f[0])}>{f[0]}</button>}</li> })}</ul>}
       </section>}
     </div>
-    {!wide && !fresh && <div className="float"><SayBox say={say} note={note} hint="Tell us more, like “no buses”" /></div>}
+    {!wide && !wait && <div className="float"><SayBox say={say} note={note} hint="Tell us more, like “no buses”" /></div>}
   </>
 }

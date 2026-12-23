@@ -91,7 +91,7 @@ function parse(text: string, base: Ask): Read {
     if (t.id === 'goabus' || t.never) continue
     const ids = t.id === 'goa' ? ['goa', 'goabus'] : [t.id]
     if (hit(`(?:${NO}|been to |done |seen |went to |bored of )${n}\\b`, 'more', () => { a.hide = [...new Set([...a.hide, ...ids])]; return `not ${n}` })) continue
-    hit(`\\b${n}\\b`, 'more', () => { a.pins = [...new Set([...a.pins, ...ids])]; a.hide = a.hide.filter(x => !ids.includes(x)); return `${n} first` })
+    hit(`\\b${n}\\b`, 'more', () => { a.lead = [...new Set([...(a.lead ?? []), ...ids])]; a.hide = a.hide.filter(x => !ids.includes(x)); return `${n} first` })
   }
   hit(String.raw`\b(?:anywhere|anything|whatever|surprise me|kahi(?:n)? bhi)\b`, 'vibes', () => { a.vibes = []; return 'anywhere' })
   spans.sort((x, y) => x.s - y.s)
