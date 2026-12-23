@@ -2,8 +2,6 @@
 
 A trip planner that starts from when you must be home, and plans backwards from there.
 
-**Try it:** https://siddheshnagawade.github.io/CleartripConcept/
-
 Made by Siddhesh Nagawade for the Razorpay product design internship assignment.
 
 ## Things to try
