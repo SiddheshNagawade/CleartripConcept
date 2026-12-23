@@ -14,7 +14,7 @@ Made by Siddhesh Nagawade for the Razorpay product design internship assignment.
 4. Pick other days, up to four nights.
 5. Open a trip, change the stay, and book it.
 
-It works on a phone and on a computer. On a computer, press **Phone view** in the corner and the screen shrinks to a phone.
+It works on a phone and on a computer. On a computer it opens as a phone. Press **Computer view** in the corner and the screen grows to the full computer page. Press it again to go back.
 
 If you stop for a few seconds, a soft glow shows the next step.
 
